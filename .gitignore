@@ -1,0 +1,6 @@
+# Never commit recordings. Only the synthetic files are allowed.
+*.json
+*.csv
+*.xlsx
+!synthetic_data/Report_Json_Session_Report_*_Synthetic.json
+!synthetic_data/patient_map.csv
