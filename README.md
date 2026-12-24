@@ -1,64 +1,49 @@
 # Gyre
 
-A viewer for Medtronic Percept JSON session reports that runs in the browser. A gyre is the circle a bird of prey makes as it rises.
+Gyre reads JSON session reports from Medtronic Percept neurostimulators and plots their contents. It is a single HTML page that runs locally in the browser.
 
-Open it at https://hamza-dal.github.io/Gyre/, or download this repository and open `docs/viewer.html`. There is nothing to install. It starts with ten synthetic recordings from six invented patients.
+To use it, open `docs/viewer.html`. It loads ten simulated recordings from six invented patients.
 
-## Opening recordings
+## Input
 
-**Scan folder** searches a folder and its subfolders. **Add files** takes single files, and you can also drop files or folders on the page. A list then shows what was found, with duplicates and damaged files marked, so you can choose what to load and name the patient for each recording.
+Gyre accepts files or folders. It lists the session reports it finds and marks duplicates and damaged files. Recordings can be assigned to patients by hand, or from a CSV or Excel file with the columns `RecordingID` (the six-digit time in the file name) and `PatientID`.
 
-Percept files that have been de-identified no longer say who the patient is. If the folder holds a CSV or Excel file with the columns `RecordingID` and `PatientID`, the patients are filled in from it. `RecordingID` is the six-digit time in the file name:
+## Processing
 
-```
-RecordingID,PatientID
-093015,1
-141530,2
-```
+**Time.** Timestamps are converted from UTC to the time zone given in the file. The difference between the device and programmer clocks at the session is subtracted when it is 2 minutes or more. Drift before the session is not modelled.
 
-## Views
+**Band power.** The 10-minute trend is plotted for each hemisphere. Values more than 10 interquartile ranges outside the quartiles are hidden from the timeline.
 
-- **Overview:** contacts, impedance, stimulation, sensing, band power and events at a glance
-- **Timeline:** band power over the whole recording with events and nights marked; drag to zoom
-- **Daily rhythm:** the average day as a chart and a 24-hour polar plot, for all days or with and without a chosen event
-- **Events:** spectra by event and side, median power frequency, and band power in the hour before
-- **Streaming:** voltage, spectrum, spectrogram, and band power against stimulation
+**Daily rhythm.** Trend samples are averaged by time of day in 10-minute bins (mean ± SD). The polar plot uses 20-minute bins, scaled from minimum to maximum. Values more than 20 median absolute deviations above the median are excluded. Days with and without a selected event can be compared.
 
-**Patient report** collects all recordings of one patient, or of every patient, as PDF or Word. Patient details and clinical history start blank and are typed in on the page.
+**Events.** Each event spectrum is divided by its total power, then averaged by event type and hemisphere. Median power frequency is the frequency that divides the power in half. Band power before an event is the mean of the six preceding trend samples.
 
-The three-dot menu holds two more options. **Night** switches to dark colours. **Record screen** makes a video of the screen and saves it on your computer. It captures whatever is shown, so treat a recording of patient files as patient data.
+**Streaming.** Missing packets are identified from the packet times and left blank. Signals are filtered at 1–45 Hz. Spectrograms use 2-second Hamming windows with 90% overlap.
 
-## Clock
+**Settings.** Stimulation parameters, active contacts, sensing contacts and impedance are read from the report.
 
-Percept files store times in UTC on the stimulator's own clock. The viewer finds the time zone in each file, including daylight saving, and checks it against the file's own UTC offset. It also compares the device's time with the clinic programmer's time at the session. A difference of 2 minutes or more is removed; a smaller one is treated as reading delay. Under **Settings** you can choose another time zone, adjust the time of a recording by a number of minutes, or use the device clock as recorded.
+## Output
 
-The device clock drifts slowly, and one file shows its error only at the session. Times months earlier are therefore less exact.
+Figures are shown on screen. A report for each patient can be saved as PDF or Word.
 
-## Privacy
+## Code
 
-Files are read in the browser. The page has no server, blocks all network connections with a content security policy, and saves nothing. It never shows names, dates of birth, patient IDs or serial numbers from the files. Reports contain recording dates and whatever you type in, so treat them as patient data.
+- `src/core.js`: parsing and calculations
+- `src/plots.js`: figures
+- `src/files.js`: file import
+- `src/report.js`: patient reports
+- `src/app.js`: interface
+- `synthetic_data/`: simulated recordings
+- `art/`: scripts for the home page drawings
 
-## Good to know
+`python build.py` builds the pages in `docs/`. `node test/core.test.js` runs the tests.
 
-- Extreme band power values are hidden from the timeline and counted above it. **Settings** can show them. It also sets the hours shaded as night.
-- Tested with Percept PC exports that contain timeline, event and streaming data. Survey, calibration and indefinite streaming sections are supported but have not been tested on real files.
+## Limitations
 
-## For developers
+Survey, calibration and indefinite streaming data have not been tested on real files. Gyre is for research and is not a medical device. It is not affiliated with Medtronic.
 
-Edit the files in `src`, then run `python build.py` to rebuild `docs/viewer.html` and the home page `docs/index.html`. Run the tests with `node test/core.test.js`. The scripts in `art` draw the logo and the home page drawings. There are no dependencies.
+## Licence
 
-## Limits of use
+© 2026 Hamza Imtiaz. Non-commercial use is permitted with credit. Other uses require permission; see [LICENSE](LICENSE).
 
-For research and teaching only. This is not a medical device and must not be used to make treatment decisions. It is independent and not affiliated with Medtronic.
-
-## Licence and credit
-
-© 2026 Hamza Imtiaz. All rights reserved. The source is on display but is not open source. You may run the viewer for non-commercial research, teaching and evaluation, with this credit:
-
-> Imtiaz H. Gyre: a viewer for deep brain recordings (2026).
-
-Commercial use, modified versions and redistribution need written permission. See [LICENSE](LICENSE). Contact: hamza@dal.ca
-
-The home page uses the Instrument Sans font under the SIL Open Font License ([src/font-LICENSE.txt](src/font-LICENSE.txt)).
-
-Built by Hamza Imtiaz.
+Contact: hamza@dal.ca
