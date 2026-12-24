@@ -4,27 +4,37 @@ Gyre reads JSON session reports from Medtronic Percept neurostimulators and plot
 
 To use it, open `docs/viewer.html`. It loads ten simulated recordings from six invented patients.
 
+![Overview of one simulated recording](images/overview.png)
+
 ## Input
 
 Gyre accepts files or folders. It lists the session reports it finds and marks duplicates and damaged files. Recordings can be assigned to patients by hand, or from a CSV or Excel file with the columns `RecordingID` (the six-digit time in the file name) and `PatientID`.
 
 ## Processing
 
-**Time.** Timestamps are converted from UTC to the time zone given in the file. The difference between the device and programmer clocks at the session is subtracted when it is 2 minutes or more. Drift before the session is not modelled.
+![Block diagram: session reports are imported and converted to local time, then band power, event spectra, streamed signals and device settings are processed separately and shown as figures and a patient report](images/processing.svg)
 
-**Band power.** The 10-minute trend is plotted for each hemisphere. Values more than 10 interquartile ranges outside the quartiles are hidden from the timeline.
-
-**Daily rhythm.** Trend samples are averaged by time of day in 10-minute bins (mean ± SD). The polar plot uses 20-minute bins, scaled from minimum to maximum. Values more than 20 median absolute deviations above the median are excluded. Days with and without a selected event can be compared.
-
-**Events.** Each event spectrum is divided by its total power, then averaged by event type and hemisphere. Median power frequency is the frequency that divides the power in half. Band power before an event is the mean of the six preceding trend samples.
-
-**Streaming.** Missing packets are identified from the packet times and left blank. Signals are filtered at 1–45 Hz. Spectrograms use 2-second Hamming windows with 90% overlap.
-
-**Settings.** Stimulation parameters, active contacts, sensing contacts and impedance are read from the report.
+IQR: interquartile range. MAD: median absolute deviation. Drift of the device clock before the session is not modelled.
 
 ## Output
 
-Figures are shown on screen. A report for each patient can be saved as PDF or Word.
+All examples use the simulated recordings. The figures for each patient can be saved as a PDF or Word report.
+
+**Timeline.** Band power over 21 days. Shading marks night; vertical lines mark events (blue: normal, red: seizure).
+
+![Timeline of band power](images/timeline.png)
+
+**Daily rhythm.** Average day and polar plot. Days with and without a selected event can be compared.
+
+![Average day and polar plots](images/daily.png)
+
+**Events.** Spectra by event type and hemisphere. The dashed line is the median power frequency (MPF).
+
+![Event spectra](images/events.png)
+
+**Streaming.** Voltage, spectrum and spectrogram. Gaps are missing packets.
+
+![Streamed signal](images/streaming.png)
 
 ## Code
 
@@ -35,6 +45,7 @@ Figures are shown on screen. A report for each patient can be saved as PDF or Wo
 - `src/app.js`: interface
 - `synthetic_data/`: simulated recordings
 - `art/`: scripts for the home page drawings
+- `images/`: figures in this file
 
 `python build.py` builds the pages in `docs/`. `node test/core.test.js` runs the tests.
 
