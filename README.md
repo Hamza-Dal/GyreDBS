@@ -49,10 +49,6 @@ All examples use the simulated recordings. The figures for each patient can be s
 
 `python build.py` builds the pages in `docs/`. `node test/core.test.js` runs the tests.
 
-## Limitations
-
-Survey, calibration and indefinite streaming data have not been tested on real files. Gyre is for research and is not a medical device. It is not affiliated with Medtronic.
-
 ## Licence
 
 © 2026 Hamza Imtiaz. Non-commercial use is permitted with credit. Other uses require permission; see [LICENSE](LICENSE).
