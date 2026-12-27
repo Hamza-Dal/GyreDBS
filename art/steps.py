@@ -13,7 +13,7 @@ with sync_playwright() as p:
         pg.add_style_tag(content='nav,footer{display:none!important}'); pg.wait_for_timeout(400); pg.screenshot(path=root / 'images' / 'home.png')
         pg = b.new_page(viewport={'width': 1366, 'height': 720}, device_scale_factor=2); pg.goto((root / 'docs' / 'viewer.html').as_uri()); pg.wait_for_selector('.rec')
         for name, rec, tab in [('timeline', 0, 'timeline'), ('daily', 0, 'daily'), ('events', 0, 'events'), ('streaming', 5, 'stream')]:
-            pg.click(f'.rec >> nth={rec}'); pg.click(f'#tab-{tab}'); pg.wait_for_timeout(1500); pg.locator('#view .panel').first.screenshot(path=root / 'images' / f'{name}.png')
+            pg.click(f'.rec >> nth={rec}'); pg.click(f'#tab-{tab}'); pg.wait_for_timeout(1500); pg.locator('#view .cols' if name == 'daily' else '#view .panel').first.screenshot(path=root / 'images' / f'{name}.png')
         b.close(); sys.exit()
     pg = b.new_page(viewport={'width': 1400, 'height': 900}, device_scale_factor=2); pg.goto((root / 'docs' / 'viewer.html').as_uri()); pg.wait_for_timeout(1500)
     Image.open(io.BytesIO(pg.screenshot())).convert('RGB').resize((1600, 1029), Image.LANCZOS).save(out.parent / 'overview.webp', quality=86, method=6); pg.close()

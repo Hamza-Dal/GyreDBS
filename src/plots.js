@@ -38,17 +38,17 @@ const colorOf = names => { let i = 0; return new Map(names.map(n => [n, /seiz|gt
 
 /* Clock times, with the date at midnight. */
 function clockTicks(lim, start, clock, at, W) {
-  const a = clock(start + lim[0] * 864e5), b = clock(start + lim[1] * 864e5), step = [1 / 6, .5, 1, 3, 6, 12, 24].find(h => (b - a) / 36e5 / h <= (W - 86) / 70) * 36e5 || 864e5, out = [];
+  const a = clock(start + lim[0] * 864e5), b = clock(start + lim[1] * 864e5), step = [1 / 6, .5, 1, 3, 6, 12, 24, 48, 72, 168].find(h => (b - a) / 36e5 / h <= (W - 86) / 70) * 36e5 || 864e5, out = [];
   for (let l = Math.ceil(a / step) * step; l <= b; l += step) { const d = new Date(l); out.push([at(l), l % 864e5 ? d.toISOString().slice(11, 16) : d.toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric' })]); }
   return out.filter(t => t[0] >= lim[0] && t[0] <= lim[1]);
 }
 function timeline(rec, W, o) {
   const S = sides(rec); if (!S.length) return { svg: empty(W, 'No long-term band power') };
-  const H = o.height || 262, start = Math.min(...S.map(s => rec.trend[s].t[0])), end = Math.max(...S.map(s => rec.trend[s].t.at(-1))), lim = o.zoom || [0, (end - start) / 864e5], short = lim[1] - lim[0] <= 3, names = C.eventNames(rec), col = colorOf(names), inside = rec.events.filter(e => e.t >= start && e.t <= end && !o.hide.has(e.name)); let body = '';
+  const H = o.height || 262, start = Math.min(...S.map(s => rec.trend[s].t[0])), end = Math.max(...S.map(s => rec.trend[s].t.at(-1))), lim = o.zoom || [0, (end - start) / 864e5], short = lim[1] - lim[0] <= 3 || !!o.zoom && lim[1] - lim[0] < (end - start) / 864e5 - 1e-6, names = C.eventNames(rec), col = colorOf(names), inside = rec.events.filter(e => e.t >= start && e.t <= end && !o.hide.has(e.name)); let body = '';
   const at = local => { const guess = local - (o.clock(start) - start); return (local - (o.clock(guess) - guess) - start) / 864e5; };
   S.forEach((s, i) => {
     const d = C.timeline(rec, s), x = d.t.map(t => (t - start) / 864e5), seen = d.lfp.filter((_, j) => x[j] >= lim[0] && x[j] <= lim[1]), [lo, hi] = C.extent(seen.some(Number.isFinite) ? seen : d.lfp), pad = (hi - lo) * .04 || 1, hz = (rec.sensing[s] || {}).hz, last = i === S.length - 1;
-    const a = axes({ x: 74, y: 28 + i * H, w: W - 86, h: H - 62 }, { xlim: lim, ylim: [Math.max(0, lo - pad), hi + pad], xlabel: last ? (short ? 'Local time' : 'Days from start') : '', xticks: short ? clockTicks(lim, start, o.clock, at, W) : null, ylabel: 'Band power', title: `${s}${hz ? `, ${hz.toFixed(1)} ± 2.5 Hz` : ''}` }), span = (lim[1] - lim[0]) * 864e5, y0 = a.b.y, y1 = r1(a.b.y + a.b.h);
+    const a = axes({ x: 74, y: 28 + i * H, w: W - 86, h: H - 62 }, { xlim: lim, ylim: [Math.max(0, lo - pad), hi + pad], xlabel: last ? (short ? (lim[1] - lim[0] <= 3 ? 'Local time' : 'Date') : 'Days from start') : '', xticks: short ? clockTicks(lim, start, o.clock, at, W) : null, ylabel: 'Band power', title: `${s}${hz ? `, ${hz.toFixed(1)} ± 2.5 Hz` : ''}` }), span = (lim[1] - lim[0]) * 864e5, y0 = a.b.y, y1 = r1(a.b.y + a.b.h);
     if (span < 90 * 864e5) for (let day = Math.floor(o.clock(start + lim[0] * 864e5) / 864e5); ; day++) { const hour = h => at(day * 864e5 + h * 36e5), p = hour(N0 > N1 ? N0 - 24 : N0), q = hour(N1), v = hour(0); if (p > lim[1]) break; const l = Math.max(p, lim[0]), m = Math.min(q, lim[1]); if (m > l) a.add(`<rect x="${r1(a.X(l))}" y="${y0}" width="${r1(a.X(m) - a.X(l))}" height="${r1(a.b.h)}" fill="${NIGHT}"/>`); if (v >= lim[0] && v <= lim[1]) a.add(`<path d="M${r1(a.X(v))} ${y0}V${y1}" stroke="${GRID}" stroke-dasharray="4 4"/>`); }
     for (const e of inside) { const v = (e.t - start) / 864e5; if (v >= lim[0] && v <= lim[1]) a.add(`<path d="M${r1(a.X(v))} ${y0}V${y1}" stroke="${col.get(e.name)}" stroke-width="1.4" stroke-opacity=".8"/>`); }
     a.add(path(a, x, d.lfp, `stroke="${INK}" stroke-opacity=".82" stroke-width="1.3" stroke-linejoin="round"`, 1.5 / 24)); body += a.out();
@@ -59,7 +59,7 @@ function timeline(rec, W, o) {
 const HOURS = (w) => (w > 480 ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]).map(h => [h * 60, String(h).padStart(2, '0') + ':00']);
 let N0 = 21, N1 = 9; const hourName = h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 function night(a) { for (const [p, q] of N0 > N1 ? [[0, N1 * 60], [N0 * 60, 1440]] : [[N0 * 60, N1 * 60]]) a.add(`<rect x="${r1(a.X(p))}" y="${a.b.y}" width="${r1(a.X(q) - a.X(p))}" height="${r1(a.b.h)}" fill="${NIGHT}"/>`); }
-function panels(W, S, H, draw) { const two = W >= 640 && S.length > 1, w = two ? W / 2 : W; return { w: W, h: two ? H : H * S.length, body: S.map((s, i) => draw(s, two ? { x: i * w, y: 0, w } : { x: 0, y: i * H, w })).join('') }; }
+function panels(W, S, H, draw, stack) { const two = !stack && W >= 640 && S.length > 1, w = two ? W / 2 : W; return { w: W, h: two ? H : H * S.length, body: S.map((s, i) => draw(s, two ? { x: i * w, y: 0, w } : { x: 0, y: i * H, w })).join('') }; }
 const low = n => /^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n;
 const legend = (W, y, L) => { const w = L.reduce((n, l) => n + l[0].length * 7.6 + 42, -22); let x = (W - w) / 2, b = ''; for (const [n, c] of L) { b += `<rect x="${r1(x)}" y="${y}" width="13" height="13" fill="${c}"/>` + text(x + 20, y + 12, n, { anchor: 'start' }); x += n.length * 7.6 + 42; } return b; };
 const track = (x, y, w, h) => `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${TRACK}" stroke="${GRID}" stroke-width=".8"/>`;
@@ -68,16 +68,16 @@ const split = (o, own, col) => o.compare ? [['Without', REST, d => !o.compare.ha
 const gutter = names => Math.max(74, Math.min(118, Math.max(0, ...names.map(n => n.length)) * 7.4 + 12)), fit = (s, w) => s.length * 7.4 > w ? s.slice(0, Math.floor(w / 7.4) - 1) + '…' : s;
 function daily(rec, W, o) {
   const S = sides(rec); if (!S.length) return empty(W, 'No long-term band power');
-  const names = C.eventNames(rec), col = colorOf(names), H = o.height || 300, G = gutter(names), bar = 24 + (names.length ? 6 + names.length * 20 : 0), times = names.map(n => [n, rec.events.filter(e => e.name === n).map(e => { const l = o.clock(e.t); return (l - Math.floor(l / 864e5) * 864e5) / 6e4; })]);
+  const names = C.eventNames(rec), col = colorOf(names), H = o.stack ? Math.floor((o.height - (C.eventNames(rec).length ? 6 + C.eventNames(rec).length * 20 : 0)) / S.length) : o.height || 300, G = gutter(names), rug = names.length ? 6 + names.length * 20 : 0, bar = 24 + (o.stack ? 0 : rug), times = names.map(n => [n, rec.events.filter(e => e.name === n).map(e => { const l = o.clock(e.t); return (l - Math.floor(l / 864e5) * 864e5) / 6e4; })]);
   const p = panels(W, S, H, (s, q) => {
     const groups = split(o, SIDE[s], col), data = groups.map(g => C.daily(rec, s, o.clock, g[2])); let hi = 0; for (const d of data) d.mean.forEach((m, i) => { hi = Math.max(hi, m + (d.sd[i] || 0)); });
     const a = axes({ x: q.x + G, y: q.y + 28, w: q.w - G - 24, h: H - 34 - bar }, { xlim: [0, 1440], ylim: [0, hi * (o.compare ? 1.32 : 1.2) || 1], xticks: HOURS(q.w), ylabel: 'Band power', title: s }); night(a);
     data.forEach((d, i) => a.add(band(a, d.minutes, d.mean, d.sd, `fill="${groups[i][1]}" fill-opacity=".2"`, 60))); data.forEach((d, i) => a.add(path(a, d.minutes, d.mean, `stroke="${groups[i][1]}" stroke-width="2"`, 60)));
     const n = d => `${d.days} day${d.days === 1 ? '' : 's'}`; key(a, o.compare ? data.map((d, i) => [`${groups[i][0]} ${low(o.name)} (${n(d)})`, groups[i][1]]) : [[`Mean ± SD, ${n(data[0])}`, SIDE[s]]]);
-    if (!names.length) return a.out(); let rug = '';
-    times.forEach(([k, v], i) => { const y = a.b.y + a.b.h + 28 + i * 20; rug += track(a.b.x, y, a.b.w, 18) + text(a.b.x - 7, y + 14, fit(k, G - 10), { anchor: 'end', fill: SOFT }); for (const m of v) rug += `<path d="M${r1(a.X(m))} ${y + 1}v16" stroke="${col.get(k)}" stroke-width="2"/>`; }); return a.out() + rug;
-  });
-  return wrap(p.w, p.h, p.body);
+    if (!names.length || o.stack && s !== S.at(-1)) return a.out(); let marks = '';
+    times.forEach(([k, v], i) => { const y = a.b.y + a.b.h + 28 + i * 20; marks += track(a.b.x, y, a.b.w, 18) + text(a.b.x - 7, y + 14, fit(k, G - 10), { anchor: 'end', fill: SOFT }); for (const m of v) marks += `<path d="M${r1(a.X(m))} ${y + 1}v16" stroke="${col.get(k)}" stroke-width="2"/>`; }); return a.out() + marks;
+  }, o.stack);
+  return wrap(p.w, p.h + (o.stack ? rug : 0), p.body);
 }
 function roseShape(d, cx, cy, R, color, stroke) { const n = d.norm.length; return d.norm.map((v, k) => { if (!(v > 0)) return ''; const A = k / n * 2 * Math.PI, B = (k + 1) / n * 2 * Math.PI, r = v * R; return `<path d="M${r1(cx)} ${r1(cy)}L${r1(cx + r * Math.cos(A))} ${r1(cy - r * Math.sin(A))}A${r1(r)} ${r1(r)} 0 0 0 ${r1(cx + r * Math.cos(B))} ${r1(cy - r * Math.sin(B))}Z" fill="${color}"${stroke ? ' stroke="${PAPER}" stroke-width=".5"' : ''}/>`; }).join(''); }
 const nightSector = (cx, cy, R, fill) => { const p = h => { const A = h / 24 * 2 * Math.PI; return `${r1(cx + R * Math.cos(A))} ${r1(cy - R * Math.sin(A))}`; }; return `<path d="M${cx} ${cy}L${p(N0)}A${R} ${R} 0 ${(N1 - N0 + 24) % 24 > 12 ? 1 : 0} 0 ${p(N1)}Z" fill="${fill}"/>`; };
@@ -85,11 +85,11 @@ const nightSector = (cx, cy, R, fill) => { const p = h => { const A = h / 24 * 2
 function rose(rec, W, o) {
   const S = sides(rec).filter(s => C.rose(rec, s, o.clock).covered > .9); if (!S.length) return empty(W, 'Polar plot needs a full day of data');
   const names = C.eventNames(rec), col = colorOf(names), G = gutter(names), HH = o.height || 350, p = panels(W, S, HH, (s, q) => {
-    const D = split(o, SIDE[s], col).map(g => [g, C.rose(rec, s, o.clock, 72, g[2])]).filter(x => x[1] && x[1].covered > 0), [lo, hi] = C.extent(D.flatMap(x => x[1].mean)), cx = Math.round(q.x + G + (q.w - G - 24) / 2), cy = Math.round(q.y + HH / 2 + (o.untitled ? 0 : 12)), R = Math.round(Math.min(HH / 2 - (o.untitled ? 28 : 46), q.w / 2 - G / 2 - 60)); let out = (o.untitled ? '' : text(cx, q.y + 16, s)) + nightSector(cx, cy, R, NIGHT);
+    const D = split(o, SIDE[s], col).map(g => [g, C.rose(rec, s, o.clock, 72, g[2])]).filter(x => x[1] && x[1].covered > 0), [lo, hi] = C.extent(D.flatMap(x => x[1].mean)), side = o.untitled || o.stack, cx = Math.round(o.stack ? q.w / 2 : q.x + G + (q.w - G - 24) / 2), cy = Math.round(q.y + HH / 2 + (side ? 0 : 12)), R = Math.round(Math.min(HH / 2 - (o.stack ? 33 : side ? 28 : 46), q.w / 2 - (o.stack ? 74 : G / 2 + 60))); let out = (o.stack ? text(0, q.y + 16, s, { anchor: 'start' }) : o.untitled ? '' : text(cx, q.y + 16, s)) + nightSector(cx, cy, R, NIGHT);
     for (const f of [.25, .5, .75, 1]) out += `<circle cx="${cx}" cy="${cy}" r="${r1(R * f)}" fill="none" stroke="${AXIS}" stroke-opacity="${f === 1 ? .9 : .25}" stroke-width=".8"/>`;
     for (let h = 0; h < 24; h += 2) { const A = h / 24 * 2 * Math.PI, c = Math.cos(A), n = Math.sin(A), name = h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`; out += `<path d="M${cx} ${cy}L${r1(cx + R * c)} ${r1(cy - R * n)}" stroke="${AXIS}" stroke-opacity=".18"/>` + text(cx + (R + 10) * c, cy - (R + 15) * n + 5, name, { fill: SOFT, anchor: c > .2 ? 'start' : c < -.2 ? 'end' : 'middle' }); }
     D.forEach(([g, d]) => { const shape = { norm: d.mean.map(v => (v - lo) / (hi - lo)) }; out += g[0] === 'With' ? outline(shape, cx, cy, R, g[1]) : roseShape(shape, cx, cy, R, g[1], true); }); return out;
-  });
+  }, o.stack);
   return wrap(p.w, p.h, p.body);
 }
 function outline(d, cx, cy, R, color) { const n = d.norm.length, at = (r, k) => { const A = k / n * 2 * Math.PI; return `${r1(cx + r * Math.cos(A))} ${r1(cy - r * Math.sin(A))}`; }; let p = ''; d.norm.forEach((v, k) => { const r = Math.max(0, v || 0) * R; p += `${k ? 'L' : 'M'}${at(r, k)}L${at(r, k + 1)}`; }); return `<path d="${p}Z" fill="${color}" fill-opacity=".18" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`; }

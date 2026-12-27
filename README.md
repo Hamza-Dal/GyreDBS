@@ -31,7 +31,7 @@ IQR: interquartile range. MAD: median absolute deviation. Drift of the device cl
 
 ## Figures
 
-**Timeline.** Band power, two days at a time or the whole recording. Shading marks night; vertical lines mark events (blue: normal, red: seizure).
+**Timeline.** Band power, from one day at a time to the whole recording. Shading marks night; vertical lines mark events (blue: normal, red: seizure).
 
 ![Timeline of band power](images/timeline.png)
 
