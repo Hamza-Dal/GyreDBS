@@ -44,12 +44,12 @@ All examples use the simulated recordings. The figures for each patient can be s
 - `src/report.js`: patient reports
 - `src/app.js`: interface
 - `synthetic_data/`: simulated recordings
-- `art/`: scripts for the home page drawings
+- `art/`: scripts for the home page drawing and screenshots
 - `images/`: figures in this file
 
 `python build.py` builds the pages in `docs/`. `node test/core.test.js` runs the tests.
 
-## Licence
+## License
 
 © 2026 Hamza Imtiaz. Non-commercial use is permitted with credit. Other uses require permission; see [LICENSE](LICENSE).
 

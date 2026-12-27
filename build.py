@@ -11,6 +11,7 @@ for mark, text in {'STYLE': (src / 'style.css').read_text(encoding='utf-8'), 'DE
 (root / 'docs').mkdir(exist_ok=True); (root / 'docs' / 'viewer.html').write_text(page, encoding='utf-8'); print(f'docs/viewer.html: {len(page) / 1e6:.2f} MB')
 b64 = lambda n: base64.b64encode((src / n).read_bytes()).decode()
 home = (src / 'home.html').read_text(encoding='utf-8')
-for mark, text in {'ICON': b64('logo.svg'), 'LOGO': (src / 'logo.svg').read_text(), 'FOLDS': (src / 'folds.svg').read_text(), 'FLOCK': (src / 'murmuration.svg').read_text(), 'SHOT': b64('overview.png'), 'FONT4': b64('font-400.woff2'), 'FONT5': b64('font-500.woff2')}.items():
+for mark, text in {'ICON': base64.b64encode((src / 'logo.svg').read_text().replace('#17475f', '#ea3680').encode()).decode(), 'LOGO': (src / 'logo.svg').read_text(), 'FLOCK': (src / 'murmuration.svg').read_text(), 'FONT4': b64('font-400.woff2'), 'FONT5': b64('font-500.woff2'),
+                   **{f'STEP{f.name[0]}': b64(f'steps/{f.name}') for f in sorted((src / 'steps').glob('*.webp'))}}.items():
     home = home.replace(f'/*{mark}*/', text)
 (root / 'docs' / 'index.html').write_text(home, encoding='utf-8')
