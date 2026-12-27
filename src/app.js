@@ -1,6 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], C = Core, P = Plots, F = Files, esc = P.esc;
-const state = { recs: [], groups: [], pick: 0, tab: 'overview', zone: 'auto', device: 'auto', zoom: null, hide: new Set(), compare: '', run: 0, set: 0, night: false, demo: true, fields: new Map(), cache: new WeakMap() };
+const state = { recs: [], groups: [], pick: 0, tab: 'overview', zone: 'auto', device: 'auto', zoom: null, hide: new Set(), skip: new Set(), compare: '', run: 0, set: 0, night: true, demo: true, fields: new Map(), cache: new WeakMap() };
 const rec = () => state.recs[state.pick], plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------- words ---------- */
@@ -60,43 +60,53 @@ function rail() {
 }
 function render() {
   const r = rec(), g = r._group; rail(); $('#title').innerHTML = `${esc(g.label)} <span>${esc(sessionDay(r))}${state.demo ? ', synthetic' : ''}</span>`; $('#synthetic').hidden = state.demo;
-  $$('[role=tab]').forEach(t => { const on = t.dataset.tab === state.tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }); $('#view').setAttribute('aria-labelledby', 'tab-' + state.tab); draw();
+  $$('[role=tab]').forEach(t => { const on = t.dataset.tab === state.tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }); $('#view').setAttribute('aria-labelledby', 'tab-' + state.tab); ticked(); draw();
 }
 const panel = (title, body, id = '') => `<section class="panel"${id ? ` id="${id}"` : ''}>${title ? `<h2>${title}</h2>` : ''}${body}</section>`, facts = L => `<dl class="f">${L.filter(x => x[1] != null && x[1] !== '').map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
-function overview(r, W) {
-  const g = r.therapy[state.set], f = clock(r), wide = innerWidth > 1180, events = C.eventNames(r).length, side = wide ? (W - 28) / 3.5 - 34 : W - 34, main = wide && events ? (W - 28) * 2.5 / 3.5 + 14 - 34 : W - 34, height = wide ? Math.max(210, Math.min(620, $('main').clientHeight - (g ? 543 : 494))) : 240, sides = C.SIDES.filter(s => g && g.sides[s] || r.impedance.some(x => x.side === s) || r.trend[s]);
-  const lead = s => { const t = g && g.sides[s], hz = t && t.sensing ? t.sensing.hz : null; return panel(`${s} lead`, `<div class="leadbox">${P.lead(r, s, g)}${t ? facts([['Amplitude', num(t.amplitude) && num(t.amplitude) + ' mA'], ['Pulse width', num(t.width) && num(t.width) + ' µs'], ['Rate', num(t.rate) && num(t.rate) + ' Hz'], ['Sensing', hz ? `${hz.toFixed(1)} Hz` : 'Off']]) : ''}</div>`); };
+/* The timeline opens on two days: one full night-day cycle can be compared with the next, and single events stay readable. */
+const WINDOW = 2;
+function windowOf(r) { const T = C.SIDES.filter(s => r.trend[s]).map(s => r.trend[s].t), all = T.length ? (Math.max(...T.map(t => t.at(-1))) - Math.min(...T.map(t => t[0]))) / 864e5 : 0; return { all, lim: state.zoom === 'all' || all <= WINDOW ? [0, all] : state.zoom || [0, WINDOW] }; }
+function overview(r, W, room) {
+  const g = r.therapy[state.set], f = clock(r), wide = innerWidth >= 1260, events = C.eventNames(r).length, side = wide ? (W - 28) / 3.7 - 34 : W - 34, main = wide && events ? (W - 28) * 2.7 / 3.7 + 14 - 34 : W - 34, free = room - (g ? 50 : 0) - 138, tall = wide && room ? Math.max(204, Math.min(254, free - 200)) : 254, height = wide && room ? Math.max(110, Math.min(620, free - tall)) : 240, sides = C.SIDES.filter(s => g && g.sides[s] || r.impedance.some(x => x.side === s) || r.trend[s]);
+  const lead = s => { const t = g && g.sides[s], hz = t && t.sensing ? t.sensing.hz : null; return panel(`${s} lead`, `<div class="leadbox">${P.lead(r, s, g, false, tall)}${t ? facts([['Amplitude', num(t.amplitude) && num(t.amplitude) + ' mA'], ['Pulse width', num(t.width) && num(t.width) + ' µs'], ['Rate', num(t.rate) && num(t.rate) + ' Hz'], ['Sensing', hz ? `${hz.toFixed(1)} Hz` : 'Off']]) : ''}</div>`); };
   const battery = r.device.battery != null ? `${r.device.battery}%${r.device.months ? `, about ${r.device.months} months` : ''}` : '';
   return (g ? `<div class="groups"><span title="A group is a set of stimulation settings saved on the device">Stimulation group</span>${r.therapy.map((x, i) => `<button data-set="${i}" aria-pressed="${i === state.set}">${esc(x.id)}${x.active ? ' (in use)' : ''}</button>`).join('')}<span class="cyc">${g.cycle ? `${P.cycle(g.cycle, 110)}${time(g.cycle[0])} on, ${time(g.cycle[1])} off` : 'Continuous'}</span></div>` : '')
     + `<div class="cols three">${sides.map(lead).join('')}${panel('Recording', facts([['Target', target(r)], ['Timeline', span(r)], ['Streaming', r.streams.length ? plural(r.streams.length, 'run') : 'None'], ['Battery', battery]]) + (r.notes.length ? `<ul>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''))}</div>`
     + `<div class="cols three"><section class="panel ${events ? 'wide' : 'full'}"><button class="jump" data-go="timeline"><h2>Band power</h2>${P.strip(r, main, { clock: f, height })}</button></section>${events ? `<section class="panel"><button class="jump" data-go="events"><h2>Events</h2>${P.eventStrip(r, side, { height })}</button></section>` : ''}</div>`;
 }
+/* On a computer each view is drawn to the height of the window, so nothing scrolls. Smaller screens scroll. */
 function draw() {
-  if (!$('#view').clientWidth) return;
+  if (!$('#view').clientWidth) return; const m = $('main'), fits = innerWidth > 1020 && innerHeight >= 560; let room = fits ? m.clientHeight - $('.ribbon').offsetHeight - 40 : 0;
+  for (let i = 0; i < 3; i++) { paint(room); const over = m.scrollHeight - m.clientHeight; if (!fits || over <= 0) break; room -= over; }
+  wire();
+}
+function paint(room) {
   const r = rec(), v = $('#view'), pad = innerWidth <= 760 ? 24 : 40, W = Math.max(300, Math.min(1600, v.clientWidth - pad)), I = W - 34, f = clock(r), names = C.eventNames(r), col = P.colorOf(names); let html = ''; v.style.maxWidth = 1600 + pad + 'px';
-  if (state.tab === 'overview') html = overview(r, W);
+  if (state.tab === 'overview') html = overview(r, W, room);
   else if (state.tab === 'timeline') {
-    const t = P.timeline(r, I, { clock: f, zoom: state.zoom, hide: state.hide }), cut = C.SIDES.reduce((s, k) => s + ((C.timeline(r, k) || {}).hidden || 0), 0); state.scale = t.scale;
-    html = `<div class="controls">${names.map(n => `<button class="chip" data-event="${esc(n)}" aria-pressed="${!state.hide.has(n)}" style="--c:${col.get(n)}"><i></i>${esc(n)} ${r.events.filter(e => e.name === n).length}</button>`).join('')}${state.zoom ? '<button id="reset">Whole recording</button>' : ''}<span class="readout" id="readout">${cut ? `${plural(cut, 'outlier')} hidden` : ''}</span></div>` + panel('', t.svg, 'timeline');
+    const w = windowOf(r), n = C.SIDES.filter(s => r.trend[s]).length || 1, t = P.timeline(r, I, { clock: f, zoom: w.lim, hide: state.hide, height: room ? Math.max(150, (room - 92) / n) : 0 }), cut = C.SIDES.reduce((s, k) => s + ((C.timeline(r, k) || {}).hidden || 0), 0); state.scale = t.scale;
+    html = `<div class="controls">${names.map(n => `<button class="chip" data-event="${esc(n)}" aria-pressed="${!state.hide.has(n)}" style="--c:${col.get(n)}"><i></i>${esc(n)} ${r.events.filter(e => e.name === n).length}</button>`).join('')}${w.all > WINDOW ? `<span class="spans"><button data-move="-1" aria-label="Earlier" ${w.lim[0] <= 0 ? 'disabled' : ''}>‹</button><button data-span="" aria-pressed="${!state.zoom || state.zoom !== 'all' && Math.abs(w.lim[1] - w.lim[0] - WINDOW) < 1e-6}">${WINDOW} days</button><button data-span="all" aria-pressed="${state.zoom === 'all'}">Whole recording</button><button data-move="1" aria-label="Later" ${w.lim[1] >= w.all - 1e-6 ? 'disabled' : ''}>›</button></span>` : ''}<span class="readout" id="readout">${cut ? `${plural(cut, 'outlier')} hidden` : ''}</span></div>` + panel('', t.svg, 'timeline');
   } else if (state.tab === 'daily') {
-    const days = state.compare ? new Set(r.events.filter(e => e.name === state.compare).map(e => Math.floor(f(e.t) / 864e5))) : null, L = names.length && Object.keys(r.trend).length;
-    html = (L ? `<div class="controls"><button class="chip" data-compare="" aria-pressed="${!state.compare}" style="--c:${P.ink()}"><i></i>All days</button>${names.map(n => `<button class="chip" data-compare="${esc(n)}" aria-pressed="${n === state.compare}" style="--c:${col.get(n)}"><i></i>With and without ${esc(P.low(n))}</button>`).join('')}</div>` : '') + panel('Average day', P.daily(r, I, { clock: f, compare: days, name: state.compare }) + (C.SIDES.some(s => (C.rose(r, s, f) || {}).covered > .9) ? P.rose(r, I, { clock: f, compare: days, name: state.compare, untitled: W >= 674 }) : ''));
+    const days = state.compare ? new Set(r.events.filter(e => e.name === state.compare).map(e => Math.floor(f(e.t) / 864e5))) : null, L = names.length && Object.keys(r.trend).length, free = room - (L ? 48 : 0) - 78, polar = C.SIDES.some(s => (C.rose(r, s, f) || {}).covered > .9), dh = room ? Math.max(180, polar ? free * .5 : Math.min(free, 460)) : 0, rh = room ? Math.max(190, free - dh) : 0;
+    html = (L ? `<div class="controls"><button class="chip" data-compare="" aria-pressed="${!state.compare}" style="--c:${P.ink()}"><i></i>All days</button>${names.map(n => `<button class="chip" data-compare="${esc(n)}" aria-pressed="${n === state.compare}" style="--c:${col.get(n)}"><i></i>With and without ${esc(P.low(n))}</button>`).join('')}</div>` : '') + panel('Average day', P.daily(r, I, { clock: f, compare: days, name: state.compare, height: dh }) + (polar ? P.rose(r, I, { clock: f, compare: days, name: state.compare, untitled: W >= 674, height: rh }) : ''));
   } else if (state.tab === 'events') {
-    const half = W > 760 ? Math.floor((W - 14) / 2) - 34 : I;
-    html = names.length ? panel('Spectra at each event, mean ± SD', P.psd(r, I)) + `<div class="cols two" style="margin-top:14px">${panel('Median power frequency', P.mpf(r, half))}${panel('Band power in the hour before', P.before(r, half))}</div>` : '<p class="none">No events in this recording</p>';
+    const half = W > 760 ? Math.floor((W - 14) / 2) - 34 : I, right = Math.floor((W - 14) * .34), k = Object.keys(C.eventSpectra(r)).length || 1;
+    html = !names.length ? '<p class="none">No events in this recording</p>' : room ? `<div class="cols" style="grid-template-columns:minmax(0,1fr) ${right}px">${panel('Spectra at each event, mean ± SD', P.psd(r, W - 14 - right - 34, { height: Math.max(150, (room - 78) / k) }))}<div>${panel('Median power frequency', P.mpf(r, right - 34, Math.max(180, (room - 140) / 2)))}${panel('Band power in the hour before', P.before(r, right - 34, Math.max(180, (room - 140) / 2)))}</div></div>`
+      : panel('Spectra at each event, mean ± SD', P.psd(r, I)) + `<div class="cols two" style="margin-top:14px">${panel('Median power frequency', P.mpf(r, half))}${panel('Band power in the hour before', P.before(r, half))}</div>`;
   } else {
     const n = Math.max(r.streams.length, r.power.length); if (!n) html = '<p class="none">No streamed signal in this recording</p>';
     else { const run = r.streams[state.run], pw = r.power[state.run], picks = run ? C.SIDES.map(s => run.channels.filter(c => c.side === s)) : []; let bar = n > 1 ? Array.from({ length: n }, (_, i) => `<button class="chip" data-run="${i}" aria-pressed="${i === state.run}">Run ${i + 1}${r.streams[i] ? `, ${Math.round(r.streams[i].channels[0].data.length / r.streams[i].channels[0].fs)} s` : ''}</button>`).join('') : '';
       bar += picks.map((p, i) => p.length > 1 ? `<label>${C.SIDES[i]} <select data-side="${i}">${p.map((c, j) => `<option value="${j}" ${(run._pick || [0, 0])[i] === j ? 'selected' : ''}>${esc(c.name.replace(/_/g, ' ').toLowerCase())}</option>`).join('')}</select></label>` : '').join(''); if (bar) html += `<div class="controls">${bar}</div>`;
-      if (run) { const chosen = picks.map((p, i) => p[(run._pick || [0, 0])[i]]).filter(Boolean), show = chosen.length ? chosen : run.channels.slice(0, 2); html += panel('Streamed signal, 1 to 45 Hz', W < 700 ? show.map(c => P.stream([c], I, state.cache)).join('') : P.stream(show, I, state.cache)); }
-      if (pw) html += panel('Band power and stimulation', P.power(pw, I)); }
+      const beside = room && run && pw && W >= 940, right = beside ? Math.floor((W - 14) * .35) : 0, I2 = beside ? W - 14 - right - 34 : I, free = room - (bar ? 48 : 0), top = !room ? 520 : beside || !pw ? free - 66 : (free - 142) * .74, low = !room ? 236 : beside ? (free - 62) / Object.keys(pw.sides).length : run ? (free - 142) * .26 : Math.min(420, free - 62); let a = '', b = '';
+      if (run) { const chosen = picks.map((p, i) => p[(run._pick || [0, 0])[i]]).filter(Boolean), show = chosen.length ? chosen : run.channels.slice(0, 2); a = panel('Streamed signal, 1 to 45 Hz', W < 700 ? show.map(c => P.stream([c], I, state.cache)).join('') : P.stream(show, I2, state.cache, top)); }
+      if (pw) b = panel('Band power and stimulation', P.power(pw, beside ? right - 34 : I, Math.max(170, low))); html += beside ? `<div class="cols" style="grid-template-columns:minmax(0,1fr) ${right}px">${a}${b}</div>` : a + b; }
   }
-  v.innerHTML = html; wire();
+  v.innerHTML = html;
 }
 function go(tab) { state.tab = tab; render(); $('main').scrollTop = 0; }
 function wire() {
   const on = (s, fn) => $$('#view ' + s).forEach(b => b.onclick = () => { fn(b); });
-  on('[data-event]', b => { const n = b.dataset.event; state.hide.has(n) ? state.hide.delete(n) : state.hide.add(n); draw(); $$('[data-event]').find(x => x.dataset.event === n).focus(); }); on('[data-compare]', b => { state.compare = b.dataset.compare; draw(); }); on('[data-run]', b => { state.run = +b.dataset.run; draw(); }); on('[data-set]', b => { state.set = +b.dataset.set; draw(); }); on('[data-go]', b => go(b.dataset.go)); on('#reset', () => { state.zoom = null; draw(); });
+  on('[data-event]', b => { const n = b.dataset.event; state.hide.has(n) ? state.hide.delete(n) : state.hide.add(n); draw(); $$('[data-event]').find(x => x.dataset.event === n).focus(); }); on('[data-compare]', b => { state.compare = b.dataset.compare; draw(); }); on('[data-run]', b => { state.run = +b.dataset.run; draw(); }); on('[data-set]', b => { state.set = +b.dataset.set; draw(); }); on('[data-go]', b => go(b.dataset.go)); on('[data-span]', b => { state.zoom = b.dataset.span || null; draw(); }); on('[data-move]', b => { const w = windowOf(rec()), d = w.lim[1] - w.lim[0], a = Math.max(0, Math.min(w.all - d, w.lim[0] + d * b.dataset.move)), k = b.dataset.move; state.zoom = [a, a + d]; draw(); const n = $(`[data-move="${k}"]`); if (n && !n.disabled) n.focus(); });
   $$('[data-side]').forEach(s => s.onchange = () => { const run = rec().streams[state.run]; run._pick = [...(run._pick || [0, 0])]; run._pick[+s.dataset.side] = +s.value; draw(); });
   const svg = $('#timeline svg'), s = state.scale; if (!svg || !s) return; let from = null, mark, line;
   const make = (n, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e; }, tall = svg.viewBox.baseVal.height, px = x => s.x + (x - s.lim[0]) / (s.lim[1] - s.lim[0]) * s.w, at = e => { const p = svg.getBoundingClientRect(); return Math.max(s.lim[0], Math.min(s.lim[1], s.lim[0] + ((e.clientX - p.left) * svg.viewBox.baseVal.width / p.width - s.x) / s.w * (s.lim[1] - s.lim[0]))); }, r = rec();
@@ -121,6 +131,27 @@ function bright(make) { P.theme(false); try { return make(); } finally { P.theme
 function pdf() { const G = chosen(), title = document.title; $('#print').innerHTML = bright(() => G.map(g => Report.pages(g, helpers)).join('')); document.title = G.length > 1 ? 'Gyre reports' : fileName(G[0]); const done = () => { $('#print').innerHTML = ''; document.title = title; removeEventListener('afterprint', done); }; addEventListener('afterprint', done); print(); }
 async function docx() { const b = $('#docx'), G = chosen(); b.disabled = true; b.textContent = 'Building'; P.theme(false); try { const files = [], used = new Set(); for (const g of G) { let n = fileName(g); while (used.has(n)) n += ' 2'; used.add(n); files.push([n + '.docx', await Report.word(g, helpers)]); } const many = files.length > 1, blob = many ? Report.zip(await Promise.all(files.map(async ([n, x]) => [n, new Uint8Array(await x.arrayBuffer())]))) : files[0][1], a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = many ? 'Gyre reports.zip' : files[0][0]; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); } catch (e) { alert(`The Word report could not be made: ${e.message}`); } P.theme(state.night); b.disabled = false; b.textContent = 'Save Word'; }
 
+/* ---------- save figures: PNG on white, in the report colours, for the open recording ---------- */
+function figures(r) {
+  const f = clock(r), W = 1000, compare = state.compare ? new Set(r.events.filter(e => e.name === state.compare).map(e => Math.floor(f(e.t) / 864e5))) : null, day = { clock: f, compare, name: state.compare }, g = r.therapy[state.set], trend = Object.keys(r.trend).length, E = Object.keys(C.eventSpectra(r)).length, run = r.streams[state.run], pw = r.power[state.run], out = [];
+  for (const s of C.SIDES) if (g && g.sides[s] || r.impedance.some(x => x.side === s)) out.push([`${s} lead`, () => P.lead(r, s, g)]);
+  if (trend) out.push(['Timeline', () => P.timeline(r, W, { clock: f, zoom: windowOf(r).lim, hide: state.hide, legend: true }).svg], ['Average day', () => P.daily(r, W, day)]);
+  if (C.SIDES.some(s => (C.rose(r, s, f) || {}).covered > .9)) out.push(['Polar plot', () => P.rose(r, W, day)]);
+  if (E) out.push(['Event spectra', () => P.psd(r, W)], ['Median power frequency', () => P.mpf(r, 560)]);
+  if (trend && r.events.length) out.push(['Band power before events', () => P.before(r, 560)]);
+  if (run) out.push(['Streamed signal', () => { const pick = C.SIDES.map((s, i) => run.channels.filter(c => c.side === s)[(run._pick || [0, 0])[i]]).filter(Boolean); return P.stream(pick.length ? pick : run.channels.slice(0, 2), W, state.cache); }]);
+  if (pw) out.push(['Band power and stimulation', () => P.power(pw, W)]); return out;
+}
+function ticked() { $('#save').disabled = !figures(rec()).some(([n]) => !state.skip.has(n)); }
+function pick(open) { $('#figs').hidden = !open; $('#pick').setAttribute('aria-expanded', open); if (!open) return;
+  $('#figs').innerHTML = figures(rec()).map(([n]) => `<label><input type="checkbox" value="${n}" ${state.skip.has(n) ? '' : 'checked'}>${n}</label>`).join('') || '<label>No figures in this recording</label>'; $$('#figs input').forEach(x => x.onchange = () => { x.checked ? state.skip.delete(x.value) : state.skip.add(x.value); ticked(); }); const first = $('#figs input'); if (first) first.focus(); }
+async function saveFigures() {
+  const b = $('#save'), r = rec(), base = `Gyre ${r._group.fields && r._group.fields.id || r._group.label} ${sessionDay(r)}`.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim(); pick(false); b.disabled = true; say('');
+  try { const L = bright(() => figures(r).filter(([n]) => !state.skip.has(n)).map(([n, make]) => [n, make()])), files = []; for (const [n, svg] of L) files.push([`${base} ${n}.png`, (await Report.png(svg, 3)).data]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(files.length > 1 ? Report.zip(files) : new Blob([files[0][1]], { type: 'image/png' })); a.download = files.length > 1 ? `${base} figures.zip` : files[0][0]; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+  } catch (e) { say(`The figures could not be saved: ${e.message}`); } ticked();
+}
+
 /* ---------- day and night, screen recording ---------- */
 const MOON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 12.2A7.3 7.3 0 0 1 7.8 3.2a7.3 7.3 0 1 0 9 9Z"/></svg>', SUN = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>';
 function menu(open) { $('#menu').hidden = !open; $('#more').setAttribute('aria-expanded', open); if (open) $('#theme').focus(); }
@@ -135,8 +166,8 @@ async function tape() {
 }
 
 /* ---------- start ---------- */
-$('#theme').innerHTML = MOON + 'Night'; $('#theme').onclick = () => { menu(false); night(!state.night); $('#more').focus(); }; $('#record').onclick = () => { menu(false); tape(); }; $('#stop').onclick = tape;
-$('#more').onclick = () => menu($('#menu').hidden); document.addEventListener('pointerdown', e => { if (!e.target.closest('.more')) menu(false); }); $('.more').onkeydown = e => { if (e.key === 'Escape') { menu(false); $('#more').focus(); } if (/^Arrow(Up|Down)$/.test(e.key) && !$('#menu').hidden) { e.preventDefault(); (document.activeElement === $('#theme') && !$('#record').disabled ? $('#record') : $('#theme')).focus(); } };
+$('#theme').innerHTML = SUN + 'Day'; P.theme(true); $('#theme').onclick = () => { menu(false); night(!state.night); $('#more').focus(); }; $('#record').onclick = () => { menu(false); tape(); }; $('#stop').onclick = tape;
+$('#more').onclick = () => menu($('#menu').hidden); document.addEventListener('pointerdown', e => { if (!e.target.closest('.more')) menu(false); if (!e.target.closest('.split')) pick(false); }); $('#save').onclick = saveFigures; $('#pick').onclick = () => pick($('#figs').hidden); $('.split').onkeydown = e => { if (e.key === 'Escape' && !$('#figs').hidden) { pick(false); $('#pick').focus(); } }; $('.more').onkeydown = e => { if (e.key === 'Escape') { menu(false); $('#more').focus(); } if (/^Arrow(Up|Down)$/.test(e.key) && !$('#menu').hidden) { e.preventDefault(); (document.activeElement === $('#theme') && !$('#record').disabled ? $('#record') : $('#theme')).focus(); } };
 $('#zone').add(new Option('From the file', 'auto')); for (const z of ['UTC', ...(Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : ['America/Halifax'])]) $('#zone').add(new Option(z.replace(/_/g, ' '), z));
 for (const id of ['#from', '#to']) for (let h = 0; h < 24; h++) $(id).add(new Option(`${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`, h));
 $('#scan').onclick = async () => { say(''); const x = await F.pickFolder({ now: false }); x === 'fallback' ? $('#folder').click() : receive(x); }; $('#add').onclick = () => $('#files').click();
@@ -147,5 +178,5 @@ for (const id of ['#zone', '#device', '#from', '#to', '#outliers']) $(id).onchan
 $('#report').onclick = () => { $('#who').innerHTML = state.groups.map(g => `<option ${g === rec()._group ? 'selected' : ''}>${esc(g.label)}</option>`).join(''); $('#every').checked = false; $('#reports').showModal(); preview(); }; $('#who').onchange = preview; $('#pdf').onclick = pdf; $('#docx').onclick = docx;
 $$('[role=tab]').forEach((t, i, all) => { t.onclick = () => go(t.dataset.tab); t.onkeydown = e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { const n = all[(i + k + all.length) % all.length]; n.click(); n.focus(); } }; });
 let depth = 0; const carries = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), clear = () => { depth = 0; document.body.classList.remove('drop'); }; addEventListener('dragenter', e => { if (!carries(e)) return; e.preventDefault(); depth++; document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (carries(e) && --depth <= 0) clear(); }); addEventListener('dragover', e => { if (carries(e)) e.preventDefault(); }); addEventListener('drop', async e => { if (!carries(e)) return; e.preventDefault(); clear(); if ($('dialog[open]')) return; receive(await F.fromDrop(e.dataTransfer)); });
-let timer, lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW && innerWidth <= 1180) return; lastW = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 150); });
+let timer, lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW && innerWidth <= 1020) return; lastW = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 150); });
 loadDemo().catch(e => say(`The synthetic recordings could not be opened (${e.message}).`));
