@@ -1,22 +1,22 @@
-<img src="images/home.png" alt="Gyre, a viewer for Medtronic Percept neurostimulator recordings, with a screenshot of one synthetic recording. Gyre reads and plots exported session reports. Runs completely locally.">
+<img src="images/home.png" alt="GyreDBS, a viewer for Medtronic Percept neurostimulator recordings, with a screenshot of one synthetic recording. GyreDBS reads and plots exported session reports. Runs completely locally.">
 
-**Open Gyre:** download `docs/viewer.html` and open it in a browser. | [Instructions](#instructions) | [About](#about) | [License](#license)
+**Open GyreDBS:** download `docs/viewer.html` and open it in a browser. | [Instructions](#instructions) | [About](#about) | [License](#license)
 
 ## Instructions
 
 <table>
-<tr><td width="26%" valign="top"><b>1. Open your files</b><br><br>Choose Scan folder or Add files, and pick the JSON session reports. To try Gyre first, use the synthetic recordings already there.</td><td><img src="src/steps/1-open.webp" width="620" alt="Open your files"></td></tr>
+<tr><td width="26%" valign="top"><b>1. Open your files</b><br><br>Choose Scan folder or Add files, and pick the JSON session reports. To try GyreDBS first, use the synthetic recordings already there.</td><td><img src="src/steps/1-open.webp" width="620" alt="Open your files"></td></tr>
 <tr><td width="26%" valign="top"><b>2. Select recordings</b><br><br>Tick the ones to include, check the patient for each, then choose Load.</td><td><img src="src/steps/2-select.webp" width="620" alt="Select recordings"></td></tr>
 <tr><td width="26%" valign="top"><b>3. Look through the views</b><br><br>Pick a recording on the left, then switch views with the tabs.</td><td><img src="src/steps/3-explore.webp" width="620" alt="Look through the views"></td></tr>
 <tr><td width="26%" valign="top"><b>4. Adjust the settings</b><br><br>Set the time zone and night hours, and show or hide extreme values.</td><td><img src="src/steps/4-settings.webp" width="620" alt="Adjust the settings"></td></tr>
 <tr><td width="26%" valign="top"><b>5. Save figures or a report</b><br><br>Save figures saves the ticked figures as images. Patient report saves as PDF or Word.</td><td><img src="src/steps/5-report.webp" width="620" alt="Save figures or a report"></td></tr>
 </table>
 
-Gyre accepts files or folders. It lists the session reports it finds and marks duplicates and damaged files. Recordings can be assigned to patients by hand, or from a CSV or Excel file with the columns `RecordingID` (the six-digit time in the file name) and `PatientID`.
+GyreDBS accepts files or folders. It lists the session reports it finds and marks duplicates and damaged files. Recordings can be assigned to patients by hand, or from a CSV or Excel file with the columns `RecordingID` (the six-digit time in the file name) and `PatientID`.
 
 ## About
 
-Gyre is made by Hamza Imtiaz.<br>
+GyreDBS is made by Hamza Imtiaz.<br>
 hamza@dal.ca
 
 Files are read on your own computer. Nothing is kept after the page closes.

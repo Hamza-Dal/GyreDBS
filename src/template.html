@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="description" content="Viewer for Medtronic Percept session reports. Runs in the browser; files never leave the computer.">
-<title>Gyre</title>
+<title>GyreDBS</title>
 <link rel="icon" href="data:image/svg+xml;base64,/*ICON*/">
 <style>/*STYLE*/</style>
 </head>
 <body>
 <div class="app">
 <aside class="side">
-<div class="mark">/*LOGO*/Gyre</div>
+<div class="mark">/*LOGO*/GyreDBS</div>
 <div class="import"><button id="scan" class="go">Scan folder</button><button id="add">Add files</button></div>
 <input id="folder" type="file" webkitdirectory multiple hidden><input id="files" type="file" accept=".json,.csv,.xlsx" multiple hidden>
 <nav id="rail" aria-label="Recordings"></nav>
@@ -41,7 +41,7 @@
 <label class="set"><span>Extreme values</span><select id="outliers"><option value="hide">Hidden</option><option value="show">Shown</option></select></label>
 <div class="end"><button id="defaults">Reset</button><button data-close class="go">Done</button></div></dialog>
 
-<dialog id="about" aria-labelledby="about-title"><h2 id="about-title">Gyre</h2>
+<dialog id="about" aria-labelledby="about-title"><h2 id="about-title">GyreDBS</h2>
 <p>Times are local, using the time zone in each file and corrected for the device's clock.</p>
 <p>For research and teaching. Not a medical device, and not affiliated with Medtronic.</p>
 <div class="end"><button data-close class="go">Close</button></div></dialog>
