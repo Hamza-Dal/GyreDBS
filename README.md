@@ -1,4 +1,4 @@
-<img src="images/home.png" alt="Gyre, a viewer for Medtronic Percept neurostimulator recordings, with a screenshot of one synthetic recording. Gyre reads and plots the session reports exported from Medtronic Percept neurostimulators. Runs completely locally.">
+<img src="images/home.png" alt="Gyre, a viewer for Medtronic Percept neurostimulator recordings, with a screenshot of one synthetic recording. Gyre reads and plots exported session reports. Runs completely locally.">
 
 **Open Gyre:** download `docs/viewer.html` and open it in a browser. | [Instructions](#instructions) | [About](#about) | [License](#license)
 
