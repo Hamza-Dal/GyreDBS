@@ -1,6 +1,6 @@
 <img src="images/home.png" alt="GyreDBS, a viewer for Medtronic Percept neurostimulator recordings, with a screenshot of one synthetic recording. GyreDBS reads and plots exported session reports. Runs completely locally.">
 
-**Open GyreDBS:** download `docs/viewer.html` and open it in a browser. | [Instructions](#instructions) | [About](#about) | [License](#license)
+**[Open GyreDBS](https://hamza-dal.github.io/GyreDBS/viewer.html)** | [Home page](https://hamza-dal.github.io/GyreDBS/) | [Instructions](#instructions) | [About](#about) | [License](#license)
 
 ## Instructions
 
