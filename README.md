@@ -21,7 +21,7 @@ hamza@dal.ca
 
 Files are read on your own computer. Nothing is kept after the page closes.
 
-All data provided is synthetic. Made with the help of Claude Opus 5.6.
+All data provided is synthetic. Prototype, research-grade scripts consolidated into a GUI with the assistance of Claude Opus 5.6 and Codex Sol 6.1.
 
 ## Processing
 
