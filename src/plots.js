@@ -3,8 +3,8 @@
 'use strict';
 const C = root.Core, FONT = 'Helvetica, Arial, sans-serif';
 /* One colour per event and per side, everywhere. Seizures are always red. theme() swaps the day and night sets. */
-const DAY = { INK: '#2b1822', SOFT: '#6a4e5b', AXIS: '#7d6370', PAPER: '#ffffff', TRACK: '#f8f0f3', NIGHT: '#f0e4e9', WEDGE: '#dfcdd5', MARK: '#8a4e6d', GRID: '#b8a0ab', REST: '#a08a94', STIM: '#c58a1c', SEIZURE: '#c0392b', LEFT: '#2b4a8b', RIGHT: '#2f8f6b', EVENT: ['#3d6fa5', '#d39b2f', '#7b5ea7', '#5b8f3f', '#3a9b98', '#8a6d5b'] };
-const DARK = { INK: '#fdf1f5', SOFT: '#e0c6d1', AXIS: '#b08d9d', PAPER: '#2b1721', TRACK: '#371f2c', NIGHT: '#452938', WEDGE: '#6a4256', MARK: '#f3b3cc', GRID: '#85606f', REST: '#b79aa7', STIM: '#e3ad45', SEIZURE: '#ee6c5e', LEFT: '#86a9f0', RIGHT: '#5fcb9e', EVENT: ['#6fa8e0', '#e6b650', '#b195e0', '#8fc56f', '#5fc7c3', '#c2a08c'] };
+const DAY = { INK: '#202532', SOFT: '#4a5363', AXIS: '#5b6474', PAPER: '#ffffff', TRACK: '#eff2f7', NIGHT: '#e3e7ef', WEDGE: '#c9d1d9', MARK: '#12395b', GRID: '#9aa3b2', REST: '#8a93a3', STIM: '#c58a1c', SEIZURE: '#c0392b', LEFT: '#2b4a8b', RIGHT: '#2f8f6b', EVENT: ['#3d6fa5', '#d39b2f', '#7b5ea7', '#5b8f3f', '#3a9b98', '#8a6d5b'] };
+const DARK = { INK: '#f1f2ef', SOFT: '#c3c9d6', AXIS: '#8f99ab', PAPER: '#1b1d26', TRACK: '#262a37', NIGHT: '#2e3343', WEDGE: '#434a5e', MARK: '#a9c4ff', GRID: '#667080', REST: '#9aa3b4', STIM: '#e3ad45', SEIZURE: '#ee6c5e', LEFT: '#86a9f0', RIGHT: '#5fcb9e', EVENT: ['#6fa8e0', '#e6b650', '#b195e0', '#8fc56f', '#5fc7c3', '#c2a08c'] };
 let INK, SOFT, AXIS, PAPER, TRACK, NIGHT, WEDGE, MARK, GRID, REST, STIM, SEIZURE, EVENT; const SIDE = {};
 function theme(dark) { const t = dark ? DARK : DAY; ({ INK, SOFT, AXIS, PAPER, TRACK, NIGHT, WEDGE, MARK, GRID, REST, STIM, SEIZURE, EVENT } = t); SIDE.Left = t.LEFT; SIDE.Right = t.RIGHT; } theme(false);
 const PARULA = [[62, 38, 168], [71, 82, 244], [46, 135, 247], [18, 177, 214], [55, 200, 151], [170, 199, 57], [254, 195, 56], [249, 251, 21]];
