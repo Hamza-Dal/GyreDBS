@@ -1,20 +1,20 @@
-GYRE LICENSE
+GYREDBS LICENSE
 
 Copyright (c) 2026 Hamza Imtiaz. All rights reserved.
 
-Gyre is on public display. It is not open-source software.
+GyreDBS is on public display. It is not open-source software.
 
-You may view the source, and run Gyre for non-commercial research,
+You may view the source, and run GyreDBS for non-commercial research,
 teaching and evaluation.
 
 Credit is required. Any publication, presentation, report, figure or other work
-that uses Gyre or its output must credit it:
+that uses GyreDBS or its output must credit it:
 
-    Imtiaz H. Gyre: a viewer for deep brain recordings (2026).
+    Imtiaz H. GyreDBS: a viewer for deep brain recordings (2026).
 
 You need written permission from the copyright owner before you:
 
-  - use Gyre, or any part of it, for a commercial purpose
+  - use GyreDBS, or any part of it, for a commercial purpose
   - change it and share the result, or build it into other software
   - redistribute, sell, sublicense or host it
   - remove or alter this notice or the credit
@@ -24,7 +24,7 @@ above. It does not limit rights that the law or a hosting service's terms give
 you. Third-party materials remain subject to their own licenses.
 The home page uses the Instrument Sans font (SIL Open Font License 1.1).
 
-Gyre is for research and teaching. It is not a medical device and must
+GyreDBS is for research and teaching. It is not a medical device and must
 not be used to make treatment decisions. It is provided "as is", without
 warranty or a promise of support. To the extent permitted by law, the copyright
 owner is not liable for losses or damages arising from its use.

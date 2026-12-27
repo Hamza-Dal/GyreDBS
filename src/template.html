@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="description" content="Viewer for Medtronic Percept session reports. Runs in the browser; files never leave the computer.">
-<title>Gyre</title>
+<title>GyreDBS</title>
 <link rel="icon" href="data:image/svg+xml;base64,/*ICON*/">
 <style>/*STYLE*/</style>
 </head>
 <body>
 <div class="app">
 <aside class="side">
-<div class="mark">/*LOGO*/Gyre</div>
+<div class="mark">/*LOGO*/GyreDBS</div>
 <div class="import"><button id="scan" class="go">Scan folder</button><button id="add">Add files</button></div>
 <input id="folder" type="file" webkitdirectory multiple hidden><input id="files" type="file" accept=".json,.csv,.xlsx" multiple hidden>
 <nav id="rail" aria-label="Recordings"></nav>
 <button id="gear" class="gear" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6h8M15 6h2.5M2.5 14H5M9.5 14h8"/><circle cx="12.7" cy="6" r="2.2"/><circle cx="7.2" cy="14" r="2.2"/></svg>Settings</button>
-<div class="links"><span>© Hamza A.I.</span><button data-open="about">About</button><a href="index.html">Home page</a><button id="synthetic" hidden>Synthetic set</button></div>
+<div class="links"><button data-open="about">About</button><a href="index.html">Home page</a><button id="synthetic" hidden>Synthetic set</button></div>
 </aside>
 <main>
-<div class="ribbon"><h1 id="title"></h1><div class="tabs" role="tablist" aria-label="Views"><button role="tab" id="tab-overview" aria-controls="view" data-tab="overview">Overview</button><button role="tab" id="tab-timeline" aria-controls="view" data-tab="timeline">Timeline</button><button role="tab" id="tab-daily" aria-controls="view" data-tab="daily">Daily rhythm</button><button role="tab" id="tab-events" aria-controls="view" data-tab="events">Events</button><button role="tab" id="tab-stream" aria-controls="view" data-tab="stream">Streaming</button></div><div class="acts"><button id="stop" class="on" hidden></button><button id="report" aria-haspopup="dialog">Patient report</button><div class="more"><button id="more" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg></button>
+<div class="ribbon"><h1 id="title"></h1><div class="tabs" role="tablist" aria-label="Views"><button role="tab" id="tab-overview" aria-controls="view" data-tab="overview">Overview</button><button role="tab" id="tab-timeline" aria-controls="view" data-tab="timeline">Timeline</button><button role="tab" id="tab-daily" aria-controls="view" data-tab="daily">Daily rhythm</button><button role="tab" id="tab-events" aria-controls="view" data-tab="events">Events</button><button role="tab" id="tab-stream" aria-controls="view" data-tab="stream">Streaming</button></div><div class="acts"><button id="stop" class="on" hidden></button><div class="split"><button id="save">Save figures</button><button id="pick" aria-label="Choose figures" aria-haspopup="true" aria-expanded="false" aria-controls="figs"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6h8M15 6h2.5M2.5 14H5M9.5 14h8"/><circle cx="12.7" cy="6" r="2.2"/><circle cx="7.2" cy="14" r="2.2"/></svg></button><div id="figs" role="group" aria-label="Figures to save" hidden></div></div><button id="report" aria-haspopup="dialog">Patient report</button><div class="more"><button id="more" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg></button>
 <div id="menu" role="menu" hidden><button id="theme" role="menuitem"></button><button id="record" role="menuitem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="#c0392b"/></svg>Record screen</button></div></div></div></div>
 <p id="message" role="status" hidden></p>
 <div id="view" role="tabpanel" tabindex="-1"></div>
@@ -41,13 +41,9 @@
 <label class="set"><span>Extreme values</span><select id="outliers"><option value="hide">Hidden</option><option value="show">Shown</option></select></label>
 <div class="end"><button id="defaults">Reset</button><button data-close class="go">Done</button></div></dialog>
 
-<dialog id="about" aria-labelledby="about-title"><h2 id="about-title">Gyre</h2>
-<p>Shows what a Medtronic Percept neurostimulator recorded: band power, daily rhythm, events, streamed signals and settings. Built by Hamza Imtiaz.</p>
-<p>Files are read in this browser. Nothing is uploaded or saved. The recordings shown at first are synthetic.</p>
+<dialog id="about" aria-labelledby="about-title"><h2 id="about-title">GyreDBS</h2>
 <p>Times are local, using the time zone in each file and corrected for the device's clock.</p>
 <p>For research and teaching. Not a medical device, and not affiliated with Medtronic.</p>
-<p>© 2026 Hamza Imtiaz. Free for non-commercial research and teaching, with credit. Commercial use needs written permission.</p>
-<p>Contact: <a href="mailto:hamza@dal.ca?subject=Gyre">hamza@dal.ca</a></p>
 <div class="end"><button data-close class="go">Close</button></div></dialog>
 
 <dialog id="reports" aria-labelledby="report-title"><div class="bar"><h2 id="report-title">Patient report</h2><label>Patient <select id="who"></select></label><span class="quiet">Click a cell to fill it in. Entries are not saved when the page closes.</span><span class="right"><label><input type="checkbox" id="every"> All patients</label><button id="pdf" class="go">Save PDF</button><button id="docx">Save Word</button><button data-close>Close</button></span></div><div id="sheets"></div></dialog>

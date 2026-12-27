@@ -8,7 +8,7 @@ function facts(r, h) { const g = r.therapy.find(x => x.active) || r.therapy[0], 
 function figures(r, h) {
   const f = h.clock(r), out = [], power = (p, i) => out.push([`Band power and stimulation${r.power.length > 1 ? `, run ${i + 1}` : ''}`, P.power(p, W)]), full = C.SIDES.some(s => { const q = C.rose(r, s, f); return q && q.covered > .9; });
   if (Object.keys(r.trend).length) out.push(['Band power over time', P.timeline(r, W, { clock: f, hide: new Set(), legend: true, height: 178 }).svg]);
-  if (full) out.push(['Average day', P.daily(r, W, { clock: f, height: 226 })], ['Daily rhythm, normalized', P.rose(r, W, { clock: f, height: 250 })]);
+  if (full) out.push(['Average day', P.daily(r, W, { clock: f, height: 244 })], ['Daily rhythm, normalized', P.rose(r, W, { clock: f, height: 250 })]);
   const E = C.eventSpectra(r); if (Object.keys(E).length) out.push(['Event spectra', P.psd(r, W, { height: 162 })]);
   if (Object.values(E).some(e => Object.values(e).some(g => g.n >= 5))) out.push(['Median power frequency by event', P.mpf(r, W, 240)]);
   r.streams.forEach((s, i) => { const pick = C.SIDES.map(k => s.channels.find(c => c.side === k)).filter(Boolean); out.push([`Streamed signal${r.streams.length > 1 ? `, run ${i + 1}` : ''}`, P.stream(pick.length ? pick : s.channels.slice(0, 2), W, h.cache), !!r.power[i]]); if (r.power[i]) power(r.power[i], i); });
@@ -50,5 +50,5 @@ async function word(group, h) {
     ['word/document.xml', `${xml}<w:document ${ns}><w:body>${body}<w:sectPr><w:headerReference w:type="default" r:id="h"/><w:footerReference w:type="default" r:id="f"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1500" w:right="1020" w:bottom="1000" w:left="1020" w:header="500" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>`],
     ...media.map((d, i) => [`word/media/f${i + 1}.png`, d])]);
 }
-root.Report = { pages, word, zip };
+root.Report = { pages, word, zip, png };
 })(window);
