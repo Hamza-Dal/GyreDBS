@@ -1,4 +1,4 @@
-"""Screenshots for the home page instructions: src/steps/*.webp. Needs playwright, Chrome and Pillow; uses only the synthetic recordings."""
+"""Screenshots for the home page and README: src/overview.webp, src/steps/*.webp, and with --banner images/home.png (after build.py). Needs playwright, Chrome and Pillow; uses only the synthetic recordings."""
 import io, sys
 from pathlib import Path
 from PIL import Image
@@ -7,7 +7,12 @@ root = Path(__file__).resolve().parents[1]; out = root / 'src' / 'steps'; out.mk
 data = [str(f) for f in sorted((root / 'synthetic_data').iterdir())]
 RING = 'outline:4px solid #ea3680!important;outline-offset:1px!important;'
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=sys.argv[1] if len(sys.argv) > 1 else None, args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=next((a for a in sys.argv[1:] if not a.startswith('--')), None), args=['--no-sandbox'])
+    if '--banner' in sys.argv:
+        pg = b.new_page(viewport={'width': 1280, 'height': 560}, device_scale_factor=2); pg.goto((root / 'docs' / 'index.html').as_uri())
+        pg.add_style_tag(content='nav,footer{display:none!important}'); pg.wait_for_timeout(400); pg.screenshot(path=root / 'images' / 'home.png'); b.close(); sys.exit()
+    pg = b.new_page(viewport={'width': 1400, 'height': 900}, device_scale_factor=2); pg.goto((root / 'docs' / 'viewer.html').as_uri()); pg.wait_for_timeout(1500)
+    Image.open(io.BytesIO(pg.screenshot())).convert('RGB').resize((1600, 1029), Image.LANCZOS).save(out.parent / 'overview.webp', quality=86, method=6); pg.close()
     def shot(name, w, h, clip, rings, act):
         pg = b.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2)
         pg.goto((root / 'docs' / 'viewer.html').as_uri()); pg.wait_for_selector('.rec'); act(pg); pg.wait_for_timeout(900)
