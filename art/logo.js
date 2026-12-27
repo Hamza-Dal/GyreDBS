@@ -15,4 +15,6 @@ const arms=[[[[378,548],[350,520],[318,512],[284,488],[250,486]],11],[[[318,512]
 const out=__dirname+'/../src/';
 {const t=[0,2,4,6,7].map(i=>taper(curve(arms[i][0].slice(0,i<4?5:4)),40,18)).join('');
  const svg=c=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="85 -85 900 900" aria-hidden="true"><path fill="${c}" d="${path(LV)}${path(mir(LV))}${path(V3)}"/><path fill="${c}" opacity=".6" d="${path(mir(ANT))}${path(mir(INN))}${path(ANT)}${path(INN)}"/><path stroke="#ea3680" stroke-width="38" stroke-linecap="round" d="M${TOP}L${TIP}"/><path fill="#ea3680" d="${t}"/></svg>`;
- fs.writeFileSync(out+'logo.svg',svg('currentColor'));fs.writeFileSync(out+'icon.svg',svg('#8a4e6d'))}
+ fs.writeFileSync(out+'logo.svg',svg('currentColor'));
+ // browser tab: on its own dark tile so it shows on light and dark tabs; ventricles and lead only
+ fs.writeFileSync(out+'icon.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 1070"><rect width="1070" height="1070" rx="210" fill="#24121c"/><g transform="translate(26 155) scale(.95)"><path fill="#fdf1f5" stroke="#fdf1f5" stroke-width="22" stroke-linejoin="round" d="${path(LV)}${path(mir(LV))}${path(V3)}"/><path stroke="#ea3680" stroke-width="84" stroke-linecap="round" d="M${TOP}L${TIP}"/><circle cx="${TIP[0]}" cy="${TIP[1]}" r="92" fill="#ea3680"/></g></svg>`)}
